@@ -28,7 +28,7 @@ import java.util.Scanner;
                 String input = sc.nextLine().trim();
                 if(input.isBlank()) continue;
                 
-                Message msg = new Message(input, "SERVER", "CHAT", new ArrayList<>());
+                Message msg = new Message(input, "SERVER", "CHAT", new ArrayList<>(), null, null);
                 messagingTemplate.convertAndSend("/topic/channel1", msg);
                 System.out.println("***********server sent a message: " + input);
             }

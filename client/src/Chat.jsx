@@ -1,22 +1,52 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import SockJS from 'sockjs-client';
-import { Client } from '@stomp/stompjs';
+import { useState, useEffect, useRef, useCallback } from "react";
+import SockJS from "sockjs-client";
+import { Client } from "@stomp/stompjs";
 
 // ─── Sky Cycle: sunrise → day → sunset → midnight ───────────────────────────
 const SKY_PHASES = [
-  { name: 'dawn',     bg: 'linear-gradient(180deg, #0d0d2b 0%, #1a1040 20%, #6b2d6b 50%, #e8733a 75%, #f7c67f 100%)' },
-  { name: 'sunrise',  bg: 'linear-gradient(180deg, #1a2a6c 0%, #b21f1f 40%, #fdbb2d 100%)' },
-  { name: 'morning',  bg: 'linear-gradient(180deg, #2980b9 0%, #6dd5fa 50%, #ffffff 100%)' },
-  { name: 'noon',     bg: 'linear-gradient(180deg, #0575e6 0%, #021b79 100%)' },
-  { name: 'afternoon',bg: 'linear-gradient(180deg, #004e92 0%, #000428 30%, #f7971e 80%, #ffd200 100%)' },
-  { name: 'sunset',   bg: 'linear-gradient(180deg, #0f0c29 0%, #302b63 30%, #24243e 50%, #ee0979 75%, #ff6a00 100%)' },
-  { name: 'dusk',     bg: 'linear-gradient(180deg, #0f2027 0%, #203a43 50%, #2c5364 100%)' },
-  { name: 'midnight', bg: 'linear-gradient(180deg, #000000 0%, #020111 50%, #0a0a2e 100%)' },
+  {
+    name: "dawn",
+    bg: "linear-gradient(180deg, #0d0d2b 0%, #1a1040 20%, #6b2d6b 50%, #e8733a 75%, #f7c67f 100%)",
+  },
+  {
+    name: "sunrise",
+    bg: "linear-gradient(180deg, #1a2a6c 0%, #b21f1f 40%, #fdbb2d 100%)",
+  },
+  {
+    name: "morning",
+    bg: "linear-gradient(180deg, #2980b9 0%, #6dd5fa 50%, #ffffff 100%)",
+  },
+  { name: "noon", bg: "linear-gradient(180deg, #0575e6 0%, #021b79 100%)" },
+  {
+    name: "afternoon",
+    bg: "linear-gradient(180deg, #004e92 0%, #000428 30%, #f7971e 80%, #ffd200 100%)",
+  },
+  {
+    name: "sunset",
+    bg: "linear-gradient(180deg, #0f0c29 0%, #302b63 30%, #24243e 50%, #ee0979 75%, #ff6a00 100%)",
+  },
+  {
+    name: "dusk",
+    bg: "linear-gradient(180deg, #0f2027 0%, #203a43 50%, #2c5364 100%)",
+  },
+  {
+    name: "midnight",
+    bg: "linear-gradient(180deg, #000000 0%, #020111 50%, #0a0a2e 100%)",
+  },
 ];
 
 // ─── Cloud SVG shapes ────────────────────────────────────────────────────────
 const CloudShape = ({ style, opacity = 0.7, scale = 1 }) => (
-  <svg viewBox="0 0 200 80" style={{ ...style, opacity, transform: `scale(${scale})`, transformOrigin: 'center' }} aria-hidden="true">
+  <svg
+    viewBox="0 0 200 80"
+    style={{
+      ...style,
+      opacity,
+      transform: `scale(${scale})`,
+      transformOrigin: "center",
+    }}
+    aria-hidden="true"
+  >
     <ellipse cx="100" cy="55" rx="80" ry="25" fill="white" />
     <ellipse cx="70" cy="45" rx="45" ry="30" fill="white" />
     <ellipse cx="130" cy="42" rx="40" ry="28" fill="white" />
@@ -27,10 +57,10 @@ const CloudShape = ({ style, opacity = 0.7, scale = 1 }) => (
 // ─── Airplane SVG ─────────────────────────────────────────────────────────────
 const AirplaneSVG = ({ style }) => (
   <svg viewBox="0 0 64 64" style={style} aria-hidden="true">
-    <path d="M60 32L8 8l8 24-8 24z" fill="white" opacity="0.95"/>
-    <path d="M16 32l-8 4 4-4-4-4 8 4z" fill="#cce8ff"/>
-    <path d="M28 20l-4-8-8 20 12-12z" fill="#cce8ff" opacity="0.7"/>
-    <path d="M28 44l-4 8-8-20 12 12z" fill="#cce8ff" opacity="0.7"/>
+    <path d="M60 32L8 8l8 24-8 24z" fill="white" opacity="0.95" />
+    <path d="M16 32l-8 4 4-4-4-4 8 4z" fill="#cce8ff" />
+    <path d="M28 20l-4-8-8 20 12-12z" fill="#cce8ff" opacity="0.7" />
+    <path d="M28 44l-4 8-8-20 12 12z" fill="#cce8ff" opacity="0.7" />
   </svg>
 );
 
@@ -42,22 +72,32 @@ const Stars = ({ visible }) => {
       y: Math.random() * 60,
       size: Math.random() * 2.5 + 0.5,
       delay: Math.random() * 3,
-    }))
+    })),
   );
   if (!visible) return null;
   return (
-    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        pointerEvents: "none",
+        overflow: "hidden",
+      }}
+    >
       {stars.current.map((s, i) => (
-        <div key={i} style={{
-          position: 'absolute',
-          left: `${s.x}%`,
-          top: `${s.y}%`,
-          width: s.size,
-          height: s.size,
-          borderRadius: '50%',
-          background: 'white',
-          animation: `twinkle 2s ${s.delay}s ease-in-out infinite alternate`,
-        }} />
+        <div
+          key={i}
+          style={{
+            position: "absolute",
+            left: `${s.x}%`,
+            top: `${s.y}%`,
+            width: s.size,
+            height: s.size,
+            borderRadius: "50%",
+            background: "white",
+            animation: `twinkle 2s ${s.delay}s ease-in-out infinite alternate`,
+          }}
+        />
       ))}
     </div>
   );
@@ -174,14 +214,15 @@ const STYLES = `
   }
 
   .chat-panel {
-    position: relative;
-    z-index: 10;
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-    max-width: 680px;
-    margin: 0 auto;
-  }
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
 
   /* ── Header ── */
   .chat-header {
@@ -586,12 +627,53 @@ const STYLES = `
     white-space: nowrap;
   }
   .phase-btn:hover { background: rgba(255,255,255,0.22); color: white; }
+
+  /* ── Responsive layout ── */
+@media (min-width: 768px) {
+  .chat-panel {
+    padding: 0 24px;
+  }
+
+  .bubble-wrap {
+    max-width: 55%;
+  }
+
+  .chat-header {
+    padding: 18px 32px 14px;
+  }
+
+  .messages-area {
+    padding: 24px 32px 8px;
+  }
+
+  .input-bar {
+    padding: 12px 32px 20px;
+  }
+
+  .img-preview {
+    padding: 8px 32px 0;
+  }
+}
+
+@media (min-width: 1200px) {
+  .chat-panel {
+    padding: 0 10%;
+  }
+
+  .bubble-wrap {
+    max-width: 45%;
+  }
+}
 `;
 
 // ─── Avatar color generator ──────────────────────────────────────────────────
 const AVATAR_COLORS = [
-  ['#2f80ed','#56ccf2'], ['#f7971e','#ffd200'], ['#11998e','#38ef7d'],
-  ['#eb3349','#f45c43'], ['#8e44ad','#c39bd3'], ['#16a085','#f4d03f'],
+  ["#2f80ed", "#56ccf2"],
+  ["#f7971e", "#ffd200"],
+  ["#11998e", "#38ef7d"],
+  ["#eb3349", "#f45c43"],
+  ["#8e44ad", "#c39bd3"],
+  ["#16a085", "#f4d03f"],
 ];
 const getAvatarGradient = (name) => {
   const idx = name.charCodeAt(0) % AVATAR_COLORS.length;
@@ -601,126 +683,187 @@ const getAvatarGradient = (name) => {
 
 // ─── Cloud config ────────────────────────────────────────────────────────────
 const CLOUDS = [
-  { top: '8%',  dur: 55, delay: 0,    scale: 1.2, opacity: 0.5,  width: 180 },
-  { top: '18%', dur: 80, delay: -20,  scale: 0.9, opacity: 0.35, width: 140 },
-  { top: '30%', dur: 65, delay: -10,  scale: 1.4, opacity: 0.45, width: 200 },
-  { top: '45%', dur: 90, delay: -35,  scale: 0.7, opacity: 0.25, width: 120 },
-  { top: '60%', dur: 70, delay: -15,  scale: 1.0, opacity: 0.3,  width: 160 },
-  { top: '75%', dur: 50, delay: -5,   scale: 1.3, opacity: 0.4,  width: 190 },
+  { top: "8%", dur: 55, delay: 0, scale: 1.2, opacity: 0.5, width: 180 },
+  { top: "18%", dur: 80, delay: -20, scale: 0.9, opacity: 0.35, width: 140 },
+  { top: "30%", dur: 65, delay: -10, scale: 1.4, opacity: 0.45, width: 200 },
+  { top: "45%", dur: 90, delay: -35, scale: 0.7, opacity: 0.25, width: 120 },
+  { top: "60%", dur: 70, delay: -15, scale: 1.0, opacity: 0.3, width: 160 },
+  { top: "75%", dur: 50, delay: -5, scale: 1.3, opacity: 0.4, width: 190 },
 ];
 
 const PLANES = [
-  { top: '12%', dur: 28, delay: 0,    width: 52 },
-  { top: '38%', dur: 40, delay: -18,  width: 38 },
-  { top: '62%', dur: 35, delay: -8,   width: 44 },
+  { top: "12%", dur: 28, delay: 0, width: 52 },
+  { top: "38%", dur: 40, delay: -18, width: 38 },
+  { top: "62%", dur: 35, delay: -8, width: 44 },
 ];
 
 // ─── Format time ─────────────────────────────────────────────────────────────
 const fmt = (d) => {
-  const h = d.getHours(), m = d.getMinutes();
-  const ampm = h >= 12 ? 'PM' : 'AM';
-  return `${h % 12 || 12}:${String(m).padStart(2,'0')} ${ampm}`;
+  const h = d.getHours(),
+    m = d.getMinutes();
+  const ampm = h >= 12 ? "PM" : "AM";
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${ampm}`;
 };
 
 // ─── Main Component ──────────────────────────────────────────────────────────
 const Chat = () => {
-  const [name, setName]     = useState('');
+  const [name, setName] = useState("");
   const [joined, setJoined] = useState(false);
   const [connected, setConnected] = useState(false);
-  const [messages, setMessages]   = useState([]);
-  const [input, setInput]   = useState('');
-  const [images, setImages] = useState([]); // [{dataUrl, file}]
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState("");
+  const [attachments, setAttachments] = useState([]); // [{dataUrl, file}]
   const [phaseIdx, setPhaseIdx] = useState(1);
   const [lightbox, setLightbox] = useState(null);
 
-  const clientRef    = useRef(null);
-  const bottomRef    = useRef(null);
+  const clientRef = useRef(null);
+  const bottomRef = useRef(null);
   const fileInputRef = useRef(null);
-  const textareaRef  = useRef(null);
+  const textareaRef = useRef(null);
 
   // ── Sky cycle: auto-advance every 30s (demo) ──
   useEffect(() => {
-    const id = setInterval(() => setPhaseIdx(i => (i + 1) % SKY_PHASES.length), 30000);
+    const id = setInterval(
+      () => setPhaseIdx((i) => (i + 1) % SKY_PHASES.length),
+      30000,
+    );
     return () => clearInterval(id);
   }, []);
 
   // ── STOMP connection ──
+  const hasJoinedRef = useRef(false);
+
   useEffect(() => {
     if (!joined || !name.trim()) return;
-
-    
-    
+    if (hasJoinedRef.current) return; // ← prevent double-join
+    hasJoinedRef.current = true;
 
     const client = new Client({
-      webSocketFactory: () => new SockJS('http://localhost:8080/ws'),
+      webSocketFactory: () => new SockJS("http://localhost:8080/ws"),
       onConnect: () => {
         setConnected(true);
-        client.subscribe('/topic/channel1', (stompMsg) => {
+        client.subscribe("/topic/channel1", (stompMsg) => {
           const body = JSON.parse(stompMsg.body);
-          setMessages(prev => [...prev, { ...body, time: new Date() }]);
+          setMessages((prev) => [...prev, { ...body, time: new Date() }]);
         });
         client.publish({
-          destination: '/app/chat',
-          body: JSON.stringify({ sender: name, content: 'joined the chat', type: 'JOIN' }),
+          destination: "/app/chat",
+          body: JSON.stringify({
+            sender: name,
+            content: "joined the chat",
+            type: "JOIN",
+          }),
         });
       },
-      onDisconnect: () => setConnected(false),
+      onDisconnect: () => {
+        setConnected(false);
+        hasJoinedRef.current = false; // reset on disconnect
+      },
     });
     client.activate();
     clientRef.current = client;
     return () => client.deactivate();
-    
   }, [joined, name]);
 
   // ── Auto-scroll ──
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
   // ── Send message ──
   const send = useCallback(() => {
-    const hasText  = input.trim().length > 0;
-    const hasImage = images.length > 0;
-    if (!hasText && !hasImage) return;
+    const hasText = input.trim().length > 0;
+    const hasAttachment = attachments.length > 0;
+    if (!hasText && !hasAttachment) return;
 
     const payload = {
-      sender:  name,
+      sender: name,
       content: input.trim(),
-      type:    'CHAT',
-      images:  images.map(i => i.dataUrl)
+      type: "CHAT",
+      // Images send as base64, videos send as URL
+      images: attachments
+        .filter((a) => a.type === "image")
+        .map((a) => a.dataUrl),
+      mediaUrl: attachments.find((a) => a.type === "video")?.mediaUrl || null,
+      mediaType: attachments.some((a) => a.type === "video") ? "video" : null,
     };
 
-    clientRef.current?.publish({ destination: '/app/chat', body: JSON.stringify(payload) });
+    clientRef.current?.publish({
+      destination: "/app/chat",
+      body: JSON.stringify(payload),
+    });
 
-    setInput('');
-    setImages([]);
+    setInput("");
+    setAttachments([]);
     textareaRef.current?.focus();
-  }, [input, images, name]);
+  }, [input, attachments, name]);
 
   // ── Handle image selection ──
-  const handleImages = (e) => {
+  const handleAttachments = (e) => {
     const files = Array.from(e.target.files);
-    files.forEach(file => {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        setImages(prev => [...prev, { dataUrl: ev.target.result, name: file.name }]);
-      };
-      reader.readAsDataURL(file);
+    if (!files.length) return;
+
+    const readers = files.map((file) => {
+      const type = file.type.startsWith("video/") ? "video" : "image";
+
+      if (type === "image") {
+        // Images stay as base64
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (ev) =>
+            resolve({ dataUrl: ev.target.result, name: file.name, type });
+          reader.readAsDataURL(file);
+        });
+      } else {
+        // Videos get uploaded to Spring first
+        return new Promise(async (resolve) => {
+          const formData = new FormData();
+          formData.append("file", file);
+
+          try {
+            const res = await fetch("http://localhost:8080/api/upload", {
+              method: "POST",
+              body: formData,
+            });
+            const data = await res.json();
+            // Use a blob URL just for the local preview thumbnail
+            const previewUrl = URL.createObjectURL(file);
+            resolve({
+              dataUrl: previewUrl,
+              mediaUrl: data.url,
+              name: file.name,
+              type,
+            });
+          } catch (err) {
+            console.error("Video upload failed:", err);
+            resolve(null);
+          }
+        });
+      }
     });
-    e.target.value = '';
+
+    Promise.all(readers).then((results) => {
+      setAttachments((prev) => [...prev, ...results.filter(Boolean)]);
+    });
+
+    e.target.value = "";
   };
 
-  const removeImage = (idx) => setImages(prev => prev.filter((_, i) => i !== idx));
+  const removeAttachment = (idx) =>
+    setAttachments((prev) => prev.filter((_, i) => i !== idx));
 
   // ── Textarea auto-resize + Enter to send ──
   const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      send();
+    }
   };
 
   const handleTextareaInput = (e) => {
     setInput(e.target.value);
-    e.target.style.height = 'auto';
-    e.target.style.height = Math.min(e.target.scrollHeight, 100) + 'px';
+    e.target.style.height = "auto";
+    e.target.style.height = Math.min(e.target.scrollHeight, 100) + "px";
   };
 
   const sky = SKY_PHASES[phaseIdx];
@@ -735,10 +878,15 @@ const Chat = () => {
           <Stars visible={isNight} />
           <div className="cloud-layer">
             {CLOUDS.map((c, i) => (
-              <div key={i} className="cloud" style={{
-                top: c.top, width: c.width,
-                animation: `cloudDrift ${c.dur}s ${c.delay}s linear infinite`,
-              }}>
+              <div
+                key={i}
+                className="cloud"
+                style={{
+                  top: c.top,
+                  width: c.width,
+                  animation: `cloudDrift ${c.dur}s ${c.delay}s linear infinite`,
+                }}
+              >
                 <CloudShape opacity={c.opacity} scale={c.scale} />
               </div>
             ))}
@@ -751,8 +899,10 @@ const Chat = () => {
               <input
                 className="join-input"
                 value={name}
-                onChange={e => setName(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && name.trim() && setJoined(true)}
+                onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) =>
+                  e.key === "Enter" && name.trim() && setJoined(true)
+                }
                 placeholder="Your callsign..."
                 autoFocus
                 maxLength={24}
@@ -776,17 +926,28 @@ const Chat = () => {
     <>
       <style>{STYLES}</style>
 
-      <div className="chat-container" style={{ background: sky.bg, transition: 'background 3s ease' }}>
+      <div
+        className="chat-container"
+        style={{ background: sky.bg, transition: "background 3s ease" }}
+      >
         <Stars visible={isNight} />
 
         {/* Clouds */}
         <div className="cloud-layer">
           {CLOUDS.map((c, i) => (
-            <div key={i} className="cloud" style={{
-              top: c.top, width: c.width,
-              animation: `cloudDrift ${c.dur}s ${c.delay}s linear infinite`,
-            }}>
-              <CloudShape opacity={isNight ? c.opacity * 0.3 : c.opacity} scale={c.scale} />
+            <div
+              key={i}
+              className="cloud"
+              style={{
+                top: c.top,
+                width: c.width,
+                animation: `cloudDrift ${c.dur}s ${c.delay}s linear infinite`,
+              }}
+            >
+              <CloudShape
+                opacity={isNight ? c.opacity * 0.3 : c.opacity}
+                scale={c.scale}
+              />
             </div>
           ))}
         </div>
@@ -794,27 +955,40 @@ const Chat = () => {
         {/* Planes */}
         <div className="plane-layer">
           {PLANES.map((p, i) => (
-            <div key={i} className="plane" style={{
-              top: p.top, width: p.width, height: p.width,
-              animation: `planeFly ${p.dur}s ${p.delay}s linear infinite`,
-            }}>
-              <AirplaneSVG style={{ width: '100%', height: '100%' }} />
+            <div
+              key={i}
+              className="plane"
+              style={{
+                top: p.top,
+                width: p.width,
+                height: p.width,
+                animation: `planeFly ${p.dur}s ${p.delay}s linear infinite`,
+              }}
+            >
+              <AirplaneSVG style={{ width: "100%", height: "100%" }} />
             </div>
           ))}
         </div>
 
         {/* Chat panel */}
         <div className="chat-panel">
-
           {/* Header */}
           <div className="chat-header">
-            <span style={{ fontSize: '1.5rem' }}>✈️</span>
+            <span style={{ fontSize: "1.5rem" }}>✈️</span>
             <div style={{ flex: 1 }}>
               <h1>SkyChat</h1>
-              <div className="phase-indicator">{sky.name} · {name}</div>
+              <div className="phase-indicator">
+                {sky.name} · {name}
+              </div>
             </div>
-            <div className={`status-dot ${connected ? '' : 'off'}`} title={connected ? 'Connected' : 'Disconnected'} />
-            <button className="phase-btn" onClick={() => setPhaseIdx(i => (i + 1) % SKY_PHASES.length)}>
+            <div
+              className={`status-dot ${connected ? "" : "off"}`}
+              title={connected ? "Connected" : "Disconnected"}
+            />
+            <button
+              className="phase-btn"
+              onClick={() => setPhaseIdx((i) => (i + 1) % SKY_PHASES.length)}
+            >
               🌤 {sky.name}
             </button>
           </div>
@@ -822,7 +996,7 @@ const Chat = () => {
           {/* Messages */}
           <div className="messages-area">
             {messages.map((m, i) => {
-              if (m.type === 'JOIN') {
+              if (m.type === "JOIN") {
                 return (
                   <div key={i} className="join-msg">
                     ✈️ <strong>{m.sender}</strong> joined the flight
@@ -832,29 +1006,62 @@ const Chat = () => {
 
               const isMine = m.sender === name;
               return (
-                <div key={i} className={`msg-row ${isMine ? 'mine' : 'theirs'}`}
-                  style={{ animationDelay: `${Math.min(i * 0.03, 0.15)}s` }}>
-
-                  <div className="avatar" style={{ background: getAvatarGradient(m.sender) }}>
-                    {m.sender.slice(0,2).toUpperCase()}
+                <div
+                  key={i}
+                  className={`msg-row ${isMine ? "mine" : "theirs"}`}
+                  style={{ animationDelay: `${Math.min(i * 0.03, 0.15)}s` }}
+                >
+                  <div
+                    className="avatar"
+                    style={{ background: getAvatarGradient(m.sender) }}
+                  >
+                    {m.sender.slice(0, 2).toUpperCase()}
                   </div>
 
                   <div className="bubble-wrap">
                     {!isMine && <div className="sender-name">{m.sender}</div>}
 
                     {m.content && (
-                      <div className={`bubble ${isMine ? 'mine' : 'theirs'}`}>
+                      <div className={`bubble ${isMine ? "mine" : "theirs"}`}>
                         {m.content}
                       </div>
                     )}
 
+                    {/* Images */}
                     {m.images?.map((src, j) => (
-                      <div key={j} className={`bubble ${isMine ? 'mine' : 'theirs'}`} style={{ padding: 6 }}>
-                        <img src={src} alt="shared" onClick={() => setLightbox(src)} />
+                      <div
+                        key={j}
+                        className={`bubble ${isMine ? "mine" : "theirs"}`}
+                        style={{ padding: 6 }}
+                      >
+                        <img
+                          src={src}
+                          alt="shared"
+                          onClick={() => setLightbox(src)}
+                        />
                       </div>
                     ))}
 
-                    <div className="msg-time">{m.time ? fmt(m.time) : ''}</div>
+                    {/* Video */}
+                    {m.mediaType === "video" && m.mediaUrl && (
+                      <div
+                        className={`bubble ${isMine ? "mine" : "theirs"}`}
+                        style={{ padding: 6 }}
+                      >
+                        <video
+                          src={m.mediaUrl}
+                          controls
+                          style={{
+                            maxWidth: "100%",
+                            maxHeight: 260,
+                            borderRadius: 10,
+                            display: "block",
+                          }}
+                        />
+                      </div>
+                    )}
+
+                    <div className="msg-time">{m.time ? fmt(m.time) : ""}</div>
                   </div>
                 </div>
               );
@@ -863,12 +1070,48 @@ const Chat = () => {
           </div>
 
           {/* Image previews */}
-          {images.length > 0 && (
+          {attachments.length > 0 && (
             <div className="img-preview">
-              {images.map((img, i) => (
+              {attachments.map((att, i) => (
                 <div key={i} className="img-preview-item">
-                  <img src={img.dataUrl} alt="preview" />
-                  <button onClick={() => removeImage(i)}>✕</button>
+                  {att.type === "video" ? (
+                    <video
+                      src={att.dataUrl}
+                      style={{
+                        width: 72,
+                        height: 72,
+                        objectFit: "cover",
+                        borderRadius: 10,
+                        border: "2px solid rgba(255,255,255,0.4)",
+                      }}
+                    />
+                  ) : (
+                    <img src={att.dataUrl} alt="preview" />
+                  )}
+                  {/* Small badge so user knows it's a video */}
+                  {att.type === "video" && (
+                    <span
+                      style={{
+                        position: "absolute",
+                        bottom: 2,
+                        left: 4,
+                        fontSize: "0.6rem",
+                        color: "white",
+                        background: "rgba(0,0,0,0.6)",
+                        borderRadius: 4,
+                        padding: "1px 4px",
+                      }}
+                    >
+                      ▶
+                    </span>
+                  )}
+                  <button
+                    onClick={() =>
+                      setAttachments((prev) => prev.filter((_, j) => j !== i))
+                    }
+                  >
+                    ✕
+                  </button>
                 </div>
               ))}
             </div>
@@ -879,38 +1122,50 @@ const Chat = () => {
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/*, video/*"
               multiple
-              style={{ display: 'none' }}
-              onChange={handleImages}
+              style={{ display: "none" }}
+              onChange={handleAttachments}
             />
             <div className="input-wrap">
               <textarea
                 ref={textareaRef}
                 value={input}
                 onInput={handleTextareaInput}
-                onChange={e => setInput(e.target.value)}
+                onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Transmit a message…"
                 rows={1}
               />
-              <button className="img-btn" title="Attach image" onClick={() => fileInputRef.current?.click()}>
+              <button
+                className="img-btn"
+                title="Attach image"
+                onClick={() => fileInputRef.current?.click()}
+              >
                 📎
               </button>
             </div>
             <button
               className="send-btn"
               onClick={send}
-              disabled={!input.trim() && images.length === 0}
+              disabled={!input.trim() && attachments.length === 0}
               title="Send"
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="22" y1="2" x2="11" y2="13"/>
-                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="white"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
               </svg>
             </button>
           </div>
-
         </div>
       </div>
 
